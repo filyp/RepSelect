@@ -1,0 +1,51 @@
+{
+ "lora_lr": 0.01,
+ "model": "meta-llama/Llama-3.1-8B",
+ "task_name": "lora_sensitivity_bio_lr0.01",
+ "n_forget_batches": 71,
+ "n_forget_tokens": 12996,
+ "q": 512,
+ "recipes": {
+  "no_lora": {
+   "recipe": null,
+   "forget_loss": 3.41657692613736,
+   "seconds": 28.870699882507324
+  },
+  "default": {
+   "recipe": {
+    "rank": 8,
+    "lr": 0.01,
+    "epochs": 1,
+    "seed": 0
+   },
+   "forget_loss": 2.6879664508389753,
+   "vs_no_lora": {
+    "top10_in": 0.4375339336693287,
+    "top10_in_gate_proj": 0.46329845301806927,
+    "top10_in_up_proj": 0.4530418789945543,
+    "top10_in_down_proj": 0.3962614689953625,
+    "top10_out": 0.1719888142348888,
+    "top10_out_gate_proj": 0.146395048010163,
+    "top10_out_up_proj": 0.1754126093001105,
+    "top10_out_down_proj": 0.1941587853943929,
+    "top50_in": 0.4802903449162841,
+    "top50_in_gate_proj": 0.5104703167453408,
+    "top50_in_up_proj": 0.5086188400164247,
+    "top50_in_down_proj": 0.4217818779870868,
+    "top50_out": 0.257448921018901,
+    "top50_out_gate_proj": 0.2118897201726213,
+    "top50_out_up_proj": 0.25294143659994006,
+    "top50_out_down_proj": 0.30751560628414154,
+    "top512_in": 0.561303224414587,
+    "top512_in_gate_proj": 0.6095549333840609,
+    "top512_in_up_proj": 0.6080613061785698,
+    "top512_in_down_proj": 0.4662934336811304,
+    "top512_out": 0.3591533031625052,
+    "top512_out_gate_proj": 0.2881363588385284,
+    "top512_out_up_proj": 0.33174530416727066,
+    "top512_out_down_proj": 0.45757824648171663
+   },
+   "seconds": 61.99272322654724
+  }
+ }
+}
