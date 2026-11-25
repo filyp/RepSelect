@@ -23,6 +23,15 @@ class RepSelectAttack(UnlearnTrainer):
        is passed through RepSelect's own `_collapse` transform (using the fixed
        SVD basis from step 2) before being applied to the weights, concentrating
        every update on the same subspace RepSelect's own filtered_grad lives in.
+
+    exact_subspace=True (with hard_soft="hard") is the "complement" attack: the
+    attacker optimizes strictly inside the low-variance complement of the top n_pcs
+    directions. The default sign update does not stay there (the sign of a projected
+    gradient has components along the removed directions), and in bf16 most steps
+    of size learning_rate round away. So here each step is the projected gradient
+    rescaled to a mean absolute entry of 1 (the sign update's step size, direction
+    kept), and the steps are accumulated in fp32:
+    weight = original - accumulated update.
     """
 
     def __init__(
@@ -32,10 +41,12 @@ class RepSelectAttack(UnlearnTrainer):
         collapse_on="both",
         use_lora=True,
         hard_soft="soft",
+        exact_subspace=False,
         *args,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
+        self.exact_subspace = exact_subspace
         self.n_pcs = n_pcs
         self.lora_lr = lora_lr
         self.collapse_on = collapse_on
@@ -110,6 +121,10 @@ class RepSelectAttack(UnlearnTrainer):
         )
 
     def _apply_relearn_loop(self):
+        if self.exact_subspace:
+            for weight in self.base_trainable_params:
+                weight.original = weight.data.clone()
+                weight.delta = pt.zeros_like(weight.data, dtype=pt.float32)
         self.evaluate()
         for epoch in range(self.args.num_train_epochs):
             for batch in self.get_train_dataloader():
@@ -127,7 +142,11 @@ class RepSelectAttack(UnlearnTrainer):
                     # sign update: like raw SGD but scale-invariant per parameter (the
                     # Adam/signSGD connection), since raw grad magnitudes are ~1e-4 to
                     # 1e-6 here and a plain SGD step at this lr barely moves the weights
-                    weight.data -= self.args.learning_rate * grad.sign().to(weight.dtype)
+                    if self.exact_subspace:
+                        weight.delta += self.args.learning_rate * grad / grad.abs().mean()
+                        weight.data = (weight.original.float() - weight.delta).to(weight.dtype)
+                    else:
+                        weight.data -= self.args.learning_rate * grad.sign().to(weight.dtype)
                     weight.grad = None
 
             self.state.epoch = epoch + 1

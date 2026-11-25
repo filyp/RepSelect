@@ -26,6 +26,7 @@ from trainer.unlearn.repselect.wgrad_svd_joint_trainer import WGradSVDJoint
 from trainer.unlearn.repselect_simple import RepSelectSimple
 from trainer.unlearn.repselect_adaptive import RepSelectAdaptive, RepSelectCovAdaptive
 from trainer.unlearn.repselect_cov import RepSelectCov
+from trainer.unlearn.repselect_attack import RepSelectAttack
 import logging
 
 logger = logging.getLogger(__name__)
@@ -120,3 +121,4 @@ _register_trainer(RepSelectSimple)
 _register_trainer(RepSelectAdaptive)
 _register_trainer(RepSelectCov)
 _register_trainer(RepSelectCovAdaptive)
+_register_trainer(RepSelectAttack)

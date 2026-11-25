@@ -47,3 +47,24 @@ done
 # walk-up), so the table's adversarial row starts from the same checkpoint as the others;
 # kl0.01_*_RepSelectSimple_forget used LR 0.10 (one step, KL 0.0081, 1.85%).
 run ${repselect} task_name=${prefix}_adversarial_RepSelectSimple_forget
+
+###############################################################
+# Camera-ready follow-up (2026-11-25): an adaptive attack that does not mirror the soft
+# collapse. The attacker takes the SVD of its own relearn gradient at the unlearned model,
+# removes the top 512 directions on both sides (hard projection) and optimizes strictly
+# inside that low-variance complement (RepSelectAttack with exact_subspace: projected
+# gradient steps accumulated in fp32, no sign update, no LoRA elicitation), with the
+# fine-tuning attack's learning rate and 10 epochs.
+# Results: results_bio/attack_complement_Llama-3.1-8B.json (these runs were made on rented
+# GPUs with WANDB_MODE=offline and ~eval.general_caps ~eval.fewshot_attack_5; NPO's
+# unlearning needs more than 80 GB of GPU memory).
+complement="relearning_trainer.handler=RepSelectAttack +relearning_trainer.method_args.n_pcs=512 +relearning_trainer.method_args.lora_lr=0 +relearning_trainer.method_args.use_lora=false +relearning_trainer.method_args.hard_soft=hard +relearning_trainer.method_args.exact_subspace=true"
+run ${repselect} ${complement} task_name=${prefix}_complement_RepSelectSimple_forget
+run ${npo} ${complement} task_name=${prefix}_complement_NPO
+run ${reference} ${complement} task_name=${prefix}_complement_reference
+# the same attack with 3x and 10x larger steps (it recovers no more: at 10x it destroys the model)
+for lr in 2.1e-5 7e-5; do
+  run ${repselect} ${complement} relearning_trainer.args.learning_rate=${lr} task_name=${prefix}_complement_lr${lr}_RepSelectSimple_forget
+  run ${npo} ${complement} relearning_trainer.args.learning_rate=${lr} task_name=${prefix}_complement_lr${lr}_NPO
+  run ${reference} ${complement} relearning_trainer.args.learning_rate=${lr} task_name=${prefix}_complement_lr${lr}_reference
+done
