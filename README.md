@@ -12,6 +12,10 @@
 
 </div>
 
+> [!NOTE]
+> The recommended implementation of RepSelect is in [open-unlearning](https://github.com/locuslab/open-unlearning/tree/main/community/methods/RepSelect).
+> This repository contains the code for the experiments in the paper.
+
 ---
 
 ## 📖 Overview
